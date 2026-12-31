@@ -1,3 +1,5 @@
+import { useCallback } from 'react';
+import { getJson } from '../api/client.js';
 import { useApiData } from './useApiData.js';
 
 type Activity = {
@@ -15,7 +17,11 @@ function formatActivityDate(occurredAt?: string) {
 }
 
 export default function Activities() {
-  const { data, loading, error } = useApiData<{ activities: Activity[] }>('/api/activities');
+  const loadActivities = useCallback(
+    () => getJson<{ activities: Activity[] }>('/api/activities'),
+    [],
+  );
+  const { data, loading, error } = useApiData(loadActivities);
 
   return (
     <section>

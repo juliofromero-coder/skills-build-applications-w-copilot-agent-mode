@@ -1,3 +1,5 @@
+import { useCallback } from 'react';
+import { getJson } from '../api/client.js';
 import { useApiData } from './useApiData.js';
 
 type Team = {
@@ -8,7 +10,8 @@ type Team = {
 };
 
 export default function Teams() {
-  const { data, loading, error } = useApiData<{ teams: Team[] }>('/api/teams');
+  const loadTeams = useCallback(() => getJson<{ teams: Team[] }>('/api/teams'), []);
+  const { data, loading, error } = useApiData(loadTeams);
 
   return (
     <section>
