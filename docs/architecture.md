@@ -21,8 +21,8 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 
 | Capability | Method and path | Expected behavior |
 | --- | --- | --- |
-| Activity tracking | `GET /api/activities`, `POST /api/activities` | List and create valid activity records. POST accepts `userId`, `teamId`, `type`, and `minutes`; `userId` and `teamId` must be well-formed IDs for an existing user and team; otherwise respond with a deliberate 4xx (never a 500 from a cast error). A created activity stores the submitted `user`, `team`, `type`, and `minutes` plus computed `points` and `occurredAt`. |
-| Teams | `GET /api/teams`, `POST /api/teams` | List and create teams with members. Created and listed teams keep the submitted `name` and `mascot`. Reject a team without a name with `400`. |
+| Activity tracking | `GET /api/activities`, `POST /api/activities` | List and create valid activity records. POST accepts `userId`, `teamId`, `type`, and `minutes`; `userId` and `teamId` must be well-formed IDs for an existing user and team, and the user must belong to that team; otherwise respond with a deliberate 4xx (never a 500 from a cast error). A created activity stores the submitted `user`, `team`, `type`, and `minutes` plus computed `points` and `occurredAt`. |
+| Teams | `GET /api/teams`, `POST /api/teams` | List and create teams with members. Adding existing members updates each user's team and removes them from their previous team's member list. Created and listed teams keep the submitted `name` and `mascot`. Reject a team without a name with `400`. |
 | Leaderboard | `GET /api/leaderboard` | Return teams ordered by the sum of their activity points, highest first. Each entry has `teamName`, `totalPoints`, and a 1-based `rank`. |
 | Workout suggestions | `GET /api/workouts/suggestions/:userEmail` | Recommend workouts from recent activity patterns for the matching seeded user's email address. The first suggestion's `focus` matches that user's goal or recent activity, with a `reason` explaining why. An email with no matching user returns a deliberate 4xx (for example, `404`). |
 
@@ -32,9 +32,9 @@ Record your plan here before editing code.
 
 - Presentation tier decision: Use the shared API client and a shared data-loading hook; render each capability's content and accessible loading, empty, and error states in its page.
 - Logic tier decision: Keep request validation and domain behavior in service functions; return deliberate 4xx responses for invalid input or missing resources.
-- Data tier decision: Require each model's contract fields in Mongoose and default team members to an empty array.
+- Data tier decision: Require each model's contract fields in Mongoose, normalize and uniquely index user emails, and default team members to an empty array.
 - Activity tracking approach: Validate activity input and existing user/team IDs, award one point per submitted minute, and timestamp the created activity.
-- Team management approach: Require a name and mascot, accept an optional list of existing member IDs, and preserve members in list responses.
+- Team management approach: Require a name and mascot, accept an optional list of existing member IDs, keep each user's team reference and the team's members list consistent when transferring members, and preserve members in list responses.
 - Leaderboard approach: Sum activity points per team and assign 1-based ranks in descending point order.
 - Workout suggestions approach: Find the user by email, select a workout matching their goal or recent activity, explain the match, and return 404 for an unknown user.
 

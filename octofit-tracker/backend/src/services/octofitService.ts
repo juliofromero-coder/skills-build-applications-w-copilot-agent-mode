@@ -42,6 +42,13 @@ export async function createActivity(input: unknown) {
 
   const [user, team] = await Promise.all([User.findById(userId), Team.findById(teamId)]);
   if (!user || !team) throw httpError(404, 'The requested user or team was not found');
+  if (
+    !user.team ||
+    user.team.toString() !== team._id.toString() ||
+    !team.members.some((memberId) => memberId.toString() === user._id.toString())
+  ) {
+    throw httpError(400, 'The user must belong to the selected team');
+  }
 
   return Activity.create({
     user: user._id,
@@ -67,15 +74,27 @@ export async function createTeam(input: unknown) {
   if (!Array.isArray(members) || !members.every(isValidObjectId)) {
     throw httpError(400, 'Team members must be valid user IDs');
   }
+  if (new Set(members).size !== members.length) {
+    throw httpError(400, 'Team members must not contain duplicate user IDs');
+  }
 
   const users = members.length ? await User.find({ _id: { $in: members } }).select('_id') : [];
   if (users.length !== members.length) throw httpError(404, 'One or more team members were not found');
 
-  return Team.create({
+  const team = await Team.create({
     name: name.trim(),
     mascot: mascot.trim(),
     members: users.map((user) => user._id),
   });
+  const memberIds = users.map((user) => user._id);
+  if (memberIds.length) {
+    await Team.updateMany(
+      { _id: { $ne: team._id }, members: { $in: memberIds } },
+      { $pull: { members: { $in: memberIds } } },
+    );
+    await User.updateMany({ _id: { $in: memberIds } }, { $set: { team: team._id } });
+  }
+  return team;
 }
 
 export async function getLeaderboard() {

@@ -11,6 +11,11 @@ describe('OctoFit data contract', () => {
     expect(error?.errors.name).toBeDefined();
     expect(error?.errors.email).toBeDefined();
     expect(error?.errors.fitnessGoal).toBeDefined();
+
+    const invalidEmail = new User({ name: 'Mona', email: 'not-an-email', fitnessGoal: 'endurance' });
+    expect(invalidEmail.validateSync()?.errors.email).toBeDefined();
+    const normalizedEmail = new User({ name: 'Mona', email: ' MONA@example.com ', fitnessGoal: 'endurance' });
+    expect(normalizedEmail.email).toBe('mona@example.com');
   });
   it('requires teams to have a name, mascot, and members array', () => {
     const team = new Team({ name: 'Octocats', mascot: 'Mona', members: [] });
