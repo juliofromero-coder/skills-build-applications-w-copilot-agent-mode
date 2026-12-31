@@ -21,6 +21,39 @@ beforeEach(async () => {
 });
 
 describe('OctoFit relationships', () => {
+  it('lists activities from newest to oldest', async () => {
+    const team = await Team.create({ name: 'Octocats', mascot: 'Mona', members: [] });
+    const user = await User.create({
+      name: 'Mona',
+      email: 'mona@example.com',
+      team: team._id,
+      fitnessGoal: 'endurance',
+    });
+    await Team.updateOne({ _id: team._id }, { $addToSet: { members: user._id } });
+    await Activity.create([
+      {
+        user: user._id,
+        team: team._id,
+        type: 'run',
+        minutes: 20,
+        points: 20,
+        occurredAt: new Date('2026-01-01T10:00:00.000Z'),
+      },
+      {
+        user: user._id,
+        team: team._id,
+        type: 'cycle',
+        minutes: 30,
+        points: 30,
+        occurredAt: new Date('2026-01-02T10:00:00.000Z'),
+      },
+    ]);
+
+    const response = await request(app).get('/api/activities');
+    expect(response.status).toBe(200);
+    expect(response.body.activities.map(({ type }: { type: string }) => type)).toEqual(['cycle', 'run']);
+  });
+
   it('requires activity points to match tracked minutes', () => {
     const activity = new Activity({
       user: new mongoose.Types.ObjectId(),
