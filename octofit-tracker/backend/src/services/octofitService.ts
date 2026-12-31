@@ -67,7 +67,7 @@ export async function listTeams() {
 export async function createTeam(input: unknown) {
   if (!isRecord(input)) throw httpError(400, 'Team body must be an object');
   const { name, mascot } = input as TeamInput;
-  const members = input.members ?? [];
+  const members = input.members === undefined ? [] : input.members;
   if (!nonEmptyString(name) || !nonEmptyString(mascot)) {
     throw httpError(400, 'Team name and mascot are required');
   }
@@ -123,7 +123,8 @@ function focusForActivity(type: string) {
 }
 
 export async function suggestWorkouts(userEmail: string) {
-  const user = await User.findOne({ email: userEmail }).lean();
+  const normalizedEmail = userEmail.trim().toLowerCase();
+  const user = await User.findOne({ email: normalizedEmail }).lean();
   if (!user) throw httpError(404, 'User not found');
 
   const recentActivities = await Activity.find({ user: user._id }).sort({ occurredAt: -1 }).limit(5).lean();

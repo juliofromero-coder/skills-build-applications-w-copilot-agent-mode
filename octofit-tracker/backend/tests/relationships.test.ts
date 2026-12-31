@@ -21,6 +21,13 @@ beforeEach(async () => {
 });
 
 describe('OctoFit relationships', () => {
+  it('rejects explicit null team members', async () => {
+    const response = await request(app)
+      .post('/api/teams')
+      .send({ name: 'Octocats', mascot: 'Mona', members: null });
+    expect(response.status).toBe(400);
+  });
+
   it('lists activities from newest to oldest', async () => {
     const team = await Team.create({ name: 'Octocats', mascot: 'Mona', members: [] });
     const user = await User.create({
@@ -98,5 +105,24 @@ describe('OctoFit relationships', () => {
     });
     expect(inconsistentActivity.status).toBe(400);
     expect(await Activity.countDocuments()).toBe(0);
+  });
+
+  it('matches workout suggestions using a normalized email', async () => {
+    await User.create({
+      name: 'Mona',
+      email: 'mona@example.com',
+      fitnessGoal: 'endurance',
+    });
+    await Workout.create({
+      title: 'Intervals',
+      focus: 'endurance',
+      minutes: 30,
+      difficulty: 'moderate',
+    });
+
+    const response = await request(app).get('/api/workouts/suggestions/MONA%40EXAMPLE.COM');
+
+    expect(response.status).toBe(200);
+    expect(response.body.suggestions[0]).toMatchObject({ title: 'Intervals', focus: 'endurance' });
   });
 });

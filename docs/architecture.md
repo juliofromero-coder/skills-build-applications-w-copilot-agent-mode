@@ -22,9 +22,9 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 | Capability | Method and path | Expected behavior |
 | --- | --- | --- |
 | Activity tracking | `GET /api/activities`, `POST /api/activities` | List valid activity records newest first and create valid records. POST accepts `userId`, `teamId`, `type`, and `minutes`; `userId` and `teamId` must be well-formed IDs for an existing user and team, and the user must belong to that team; otherwise respond with a deliberate 4xx (never a 500 from a cast error). A created activity stores the submitted `user`, `team`, `type`, and `minutes` plus computed `points` and `occurredAt`. |
-| Teams | `GET /api/teams`, `POST /api/teams` | List and create teams with members. Adding existing members updates each user's team and removes them from their previous team's member list. Created and listed teams keep the submitted `name` and `mascot`. Reject a team without a name with `400`. |
+| Teams | `GET /api/teams`, `POST /api/teams` | List and create teams with members. An omitted `members` field defaults to an empty list; reject an explicit `null`. Adding existing members updates each user's team and removes them from their previous team's member list. Created and listed teams keep the submitted `name` and `mascot`. Reject a team without a name with `400`. |
 | Leaderboard | `GET /api/leaderboard` | Return teams ordered by the sum of their activity points, highest first. Each entry has `teamName`, `totalPoints`, and a 1-based `rank`. |
-| Workout suggestions | `GET /api/workouts/suggestions/:userEmail` | Recommend workouts from recent activity patterns for the matching seeded user's email address. The first suggestion's `focus` matches that user's goal or recent activity, with a `reason` explaining why. An email with no matching user returns a deliberate 4xx (for example, `404`). |
+| Workout suggestions | `GET /api/workouts/suggestions/:userEmail` | Recommend workouts from recent activity patterns for the matching seeded user's email address, ignoring email case and surrounding whitespace. The first suggestion's `focus` matches that user's goal or recent activity, with a `reason` explaining why. An email with no matching user returns a deliberate 4xx (for example, `404`). |
 
 ## Implementation decisions
 
